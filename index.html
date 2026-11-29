@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=202611161200">
+  <link rel="stylesheet" href="style.css?v=202611292000">
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <script>
@@ -40,7 +40,14 @@
           ? fetch(config.apiUrl).then((odpoved) => odpoved.json())
           : null;
         stavy?.catch(() => {}); // chybu zpracuje app.js
-        return { config, stavy };
+        const parametry = new URLSearchParams(location.search);
+        const nahled = parametry.get('nahled');
+        const napovedy = rezim === 'napovedy' && config.apiUrl && !parametry.has('den')
+          ? fetch(config.apiUrl + '?napovedy=1' + (nahled ? '&nahled=' + encodeURIComponent(nahled) : ''))
+            .then((odpoved) => odpoved.json())
+          : null;
+        napovedy?.catch(() => {});
+        return { config, stavy, napovedy };
       });
     window.predNacteni.catch(() => {});
   </script>
@@ -238,6 +245,6 @@
     </div>
   </dialog>
 
-  <script src="app.js?v=202611161200"></script>
+  <script src="app.js?v=202611292000"></script>
 </body>
 </html>

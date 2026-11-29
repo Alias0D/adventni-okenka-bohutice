@@ -6,10 +6,19 @@
 //   „UZAMČENO“   → uzamčené (nedá se rezervovat, např. 24. 12.)
 //   cokoli jiného → obsazené (i ručně vepsané jméno = předem zabukované)
 //
-// GET  → { obsazene: [3, 7], uzamcene: [24] }   bez osobních údajů
+// GET               → { obsazene: [3, 7], uzamcene: [24] }   bez osobních údajů
+// GET ?napovedy=1    → { otevrenoDo: 5, napovedy: { "1": "…", …, "5": "…" } }
+//                      jen nápovědy dnů, které už jsou odemčené (podle pražského času na serveru)
+// GET ?napovedy=1&nahled=KLÍČ → všechny nápovědy (náhled organizátora). KLÍČ je vlastnost skriptu
+//                      NAHLED_KLIC (Nastavení projektu → Vlastnosti skriptu), aspoň 16 znaků.
+//                      Smazáním vlastnosti se náhled vypne. Klíč nikdy nepatří do kódu ani na GitHub.
 // POST → { den, email, telefon, cp, napoveda }  → { ok, chyba?, obsazene, uzamcene }
+//        jen když je PRIHLASOVANI_OTEVRENO = true
 
 const LIST = 'Rezervace';
+const ROK = 2026;                       // rok konání (musí sedět s okenka.json)
+const HODINA_ODEMCENI = 17;             // v kolik hodin (pražského času) se okénko odemyká
+const PRIHLASOVANI_OTEVRENO = false;    // po skončení přihlašování false = nové rezervace se nepřijímají
 const HLAVICKA = ['Den', 'E-mail', 'Telefon', 'Číslo popisné', 'Nápověda', 'Rezervováno'];
 const UZAMCENO = 'UZAMČENO';
 
@@ -29,11 +38,44 @@ function pripravit() {
   list.autoResizeColumns(1, HLAVICKA.length);
 }
 
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.napovedy) return json(napovedy(jeNahled(e.parameter.nahled)));
   return json(stavy());
 }
 
+// Kolik okének je právě odemčených. Rozhoduje výhradně čas serveru, parametry z webu se ignorují.
+function otevrenoDo() {
+  const [rok, mesic, den, hodina] = Utilities.formatDate(new Date(), 'Europe/Prague', 'yyyy-M-d-H')
+    .split('-').map(Number);
+  if (rok < ROK || (rok === ROK && mesic < 12)) return 0;   // před adventem
+  if (rok > ROK || den > 24) return 24;                      // po Štědrém dni
+  return hodina >= HODINA_ODEMCENI ? den : den - 1;
+}
+
+// Platný náhledový klíč? Bez nastavené vlastnosti (nebo kratší než 16 znaků) je náhled vypnutý.
+function jeNahled(zadany) {
+  const klic = PropertiesService.getScriptProperties().getProperty('NAHLED_KLIC') || '';
+  return klic.length >= 16 && String(zadany || '') === klic;
+}
+
+// Nápovědy (sloupec E) jen pro dny 1 … otevrenoDo (v náhledu všechny). Prázdné nápovědy se vynechají.
+function napovedy(nahled) {
+  const do_ = nahled ? 24 : otevrenoDo();
+  const vysledek = {};
+  if (do_ > 0) {
+    const radky = list().getRange(2, 1, 24, 5).getValues();
+    for (const radek of radky) {
+      const den = Number(radek[0]);
+      const napoveda = text(radek[4], 2000);
+      if (den >= 1 && den <= do_ && napoveda) vysledek[den] = napoveda;
+    }
+  }
+  return nahled ? { otevrenoDo: do_, nahled: true, napovedy: vysledek } : { otevrenoDo: do_, napovedy: vysledek };
+}
+
 function doPost(e) {
+  if (!PRIHLASOVANI_OTEVRENO) return json({ ok: false, chyba: 'uzavreno' });
+
   let data;
   try {
     data = JSON.parse(e.postData.contents);

@@ -2,15 +2,20 @@
 //
 // Dva režimy podle `rezim` v okenka.json:
 //   „prihlasovani“ – okénka slouží k rezervaci dnů (stav drží Google Tabulka přes Apps Script)
-//   „napovedy“     – okénko N se odemkne N. prosince v `hodinaOdemceni` (pražského času)
+//   „napovedy“     – okénko N se odemkne N. prosince v `hodinaOdemceni` (pražského času).
+//                    Texty nápověd se čtou z tabulky přes Apps Script, který vrací jen už
+//                    odemčené dny podle času serveru – dopředu je tedy nelze vyčíst.
 //
 // Pro testování lze v URL přepsat:
 //   ?rezim=napovedy           režim bez úpravy okenka.json
-//   ?den=8&hodina=18          datum v režimu nápověd
+//   ?den=8&hodina=18          datum v režimu nápověd (nápovědy jsou pak jen testovací, tabulka se nevolá)
+//   ?nahled=KLÍČ              náhled organizátora: všechna okénka odemčená se skutečnými nápovědami
+//                             (klíč ověřuje Apps Script, viz NAHLED_KLIC v Code.gs)
 //   ?spusteno=ano|ne          přihlašování spuštěné / ještě ne (místo času `prihlasovaniOd`)
 
 const parametry = new URLSearchParams(location.search);
 const datumText = (den) => `${den}. prosince`;
+const nahledKlic = parametry.get('nahled');
 
 // ---------- Režim nápověd ----------
 
@@ -28,6 +33,7 @@ function prazskyCas() {
 }
 
 function aktualniStav(config) {
+  if (nahledKlic) return { otevrenoDo: 24, dnes: null, faze: 'nahled' };
   const cas = prazskyCas();
 
   if (parametry.has('den')) {
@@ -55,6 +61,7 @@ function aktualniStav(config) {
 }
 
 function textStavu(stav, config) {
+  if (stav.faze === 'nahled') return 'Náhled organizátora – všechna okénka jsou odemčená. Odkaz s klíčem nikomu neposílejte.';
   if (stav.faze === 'pred') return `Začínáme 1. prosince v ${config.hodinaOdemceni}:00. Už se těšíme!`;
   if (stav.faze === 'po') return 'Letošní advent skončil – děkujeme všem, kdo zdobili i hledali!';
   if (stav.poOdemceni) return `Dnes je ${datumText(stav.dnes)} · klikni na rozsvícené okno a otevři ho`;
@@ -77,12 +84,11 @@ function vytvorOkno(n) {
   return { bunka, tlacitko, datum };
 }
 
-function vykresliNapovedy(config, stav, modal) {
+function vykresliNapovedy(config, stav, otevriNapovedu) {
   const kontejner = document.getElementById('okna');
   kontejner.replaceChildren();
 
-  for (const okenko of config.okenka) {
-    const n = okenko.den;
+  for (let n = 1; n <= 24; n++) {
     const otevrene = n <= stav.otevrenoDo;
     const jeDnes = n === stav.dnes;
     const { bunka, tlacitko, datum } = vytvorOkno(n);
@@ -92,7 +98,7 @@ function vykresliNapovedy(config, stav, modal) {
       tlacitko.classList.add(jeDnes ? 'dnes' : 'otevrene');
       tlacitko.setAttribute('aria-haspopup', 'dialog');
       tlacitko.setAttribute('aria-label', `Otevřít okénko ${n}`);
-      tlacitko.addEventListener('click', () => modal.ukazNapovedu(okenko));
+      tlacitko.addEventListener('click', () => otevriNapovedu(n));
       if (jeDnes) tlacitko.insertAdjacentHTML('beforeend', '<span class="okno-stitek">Dnes</span>');
     } else {
       tlacitko.disabled = true;
@@ -107,25 +113,104 @@ function vykresliNapovedy(config, stav, modal) {
   }
 }
 
-function spustNapovedy(config, modal) {
+// Testovací nápovědy pro ?den=… (skutečné nápovědy by server stejně nevydal dřív, než mají).
+function testovaciNapovedy(otevrenoDo) {
+  const mapa = {};
+  for (let n = 1; n <= otevrenoDo; n++) mapa[n] = `Testovací nápověda pro okénko ${n}.`;
+  if (otevrenoDo >= 1) {
+    mapa[1] = 'Kde hokej hraje hlavní roli,\ntam domeček stojí v jedné řadě v poli.\nPán traktorem brázdí lány,\npaní v obchodě velí každý den od rána.\nTak zapoj hlavu, rozhlédni se kolem,\nadventní okénko čeká právě v tom domečku skrytém! 🎁';
+  }
+  delete mapa[2]; // den bez nápovědy
+  return { otevrenoDo, napovedy: mapa };
+}
+
+const KLIC_NAPOVEDY = 'okenka-napovedy';
+
+function spustNapovedy(config, modal, predem) {
   const stavEl = document.getElementById('stav');
+  const test = parametry.has('den');
+
+  // Stav nápověd: co už server vydal (cache obsahuje jen dříve vydané, tedy veřejné nápovědy)
+  let data = null;
+  let nacita = false;
+  let chyba = false;
+  let posledniNacteni = 0;
+  let otevreny = null; // den, jehož nápověda je právě v modalu
+
+  if (!test && !nahledKlic) {
+    try {
+      const ulozene = JSON.parse(localStorage.getItem(KLIC_NAPOVEDY));
+      if (ulozene && ulozene.apiUrl === config.apiUrl) data = ulozene;
+    } catch (_) {}
+  }
+
+  const textNapovedy = (n) => {
+    if (data && data.napovedy[n]) return { text: data.napovedy[n] };
+    if (data && n <= data.otevrenoDo && !nacita) return { info: 'Nápověda bude doplněna – zkuste to prosím později.' };
+    if (nacita) return { info: 'Načítám nápovědu…' };
+    if (chyba) return { info: 'Nápovědu se nepodařilo načíst. Zkontrolujte připojení a zkuste stránku obnovit.' };
+    return { info: `Okénko se odemyká v ${config.hodinaOdemceni}:00 – zkuste to prosím za chvíli.` };
+  };
+
+  const otevriNapovedu = (n) => {
+    otevreny = n;
+    modal.ukazNapovedu(n, textNapovedy(n));
+    // Chybějící nápověda (pozdě doplněná / hodiny napřed) → zkusit znovu, nejvýš jednou za 30 s
+    if (!data?.napovedy[n] && Date.now() - posledniNacteni > 30000) nacti();
+  };
+  modal.priZavreni(() => { otevreny = null; });
+
+  async function nacti(prvni) {
+    if (!config.apiUrl && !test) return;
+    nacita = true;
+    chyba = false;
+    if (otevreny) modal.aktualizujNapovedu(otevreny, textNapovedy(otevreny));
+    try {
+      if (test) data = testovaciNapovedy(aktualniStav(config).otevrenoDo);
+      else {
+        const url = config.apiUrl + '?napovedy=1' + (nahledKlic ? `&nahled=${encodeURIComponent(nahledKlic)}` : '');
+        data = await (prvni && predem ? predem : fetch(url).then((o) => o.json()));
+        if (!data || typeof data.napovedy !== 'object') throw new Error('Neplatná odpověď');
+        if (nahledKlic) {
+          // Špatný klíč → server vrátil jen běžně odemčené nápovědy
+          if (!data.nahled) stavEl.textContent = 'Náhledový klíč neplatí (nebo je náhled vypnutý) – vidíte jen to, co veřejnost.';
+        } else {
+          // Do cache jen běžná (veřejná) odpověď, nikdy náhled
+          try {
+            localStorage.setItem(KLIC_NAPOVEDY, JSON.stringify({ apiUrl: config.apiUrl, ...data }));
+          } catch (_) {}
+        }
+      }
+    } catch (e) {
+      console.error(e);
+      chyba = true;
+    } finally {
+      nacita = false;
+      posledniNacteni = Date.now();
+      if (otevreny) modal.aktualizujNapovedu(otevreny, textNapovedy(otevreny));
+    }
+  }
+
   const obnov = () => {
     const stav = aktualniStav(config);
     stavEl.textContent = textStavu(stav, config);
-    vykresliNapovedy(config, stav, modal);
+    vykresliNapovedy(config, stav, otevriNapovedu);
     return stav;
   };
   let stav = obnov();
+  if (stav.otevrenoDo > 0 || test) nacti(true);
 
-  // Když stránka zůstane otevřená přes 17:00, okénko se odemkne samo
+  // Když stránka zůstane otevřená přes 17:00, okénko se odemkne samo a nápovědy se načtou znovu
   setInterval(() => {
     const novy = aktualniStav(config);
-    if (novy.otevrenoDo !== stav.otevrenoDo || novy.dnes !== stav.dnes) stav = obnov();
+    if (novy.otevrenoDo !== stav.otevrenoDo || novy.dnes !== stav.dnes) {
+      stav = obnov();
+      if (stav.otevrenoDo > 0) nacti();
+    }
   }, 60 * 1000);
 
   document.getElementById('otevrit-dnesni').addEventListener('click', () => {
-    const posledni = config.okenka.find((o) => o.den === stav.otevrenoDo);
-    if (posledni) modal.ukazNapovedu(posledni);
+    if (stav.otevrenoDo > 0) otevriNapovedu(stav.otevrenoDo);
     else document.getElementById('okenka').scrollIntoView({ behavior: 'smooth' });
   });
 }
@@ -375,12 +460,24 @@ function pripravModal(config) {
 
   const otevri = (n, datum) => {
     document.getElementById('modal-cislo').textContent = n;
-    document.getElementById('modal-datum').textContent = datum;
+    const datumEl = document.getElementById('modal-datum');
+    datumEl.textContent = datum;
+    datumEl.hidden = !datum;
     // Restart animace otevírání
     modal.classList.remove('otevira');
     void modal.offsetWidth;
     modal.classList.add('otevira');
     modal.showModal();
+  };
+
+  // obsah = { text } (skutečná nápověda) nebo { info } (hláška)
+  const vyplnNapovedu = (obsah) => {
+    const el = document.getElementById('modal-napoveda');
+    // Bez uvozovek – i kdyby je někdo napsal přímo do tabulky
+    const text = obsah.text ? obsah.text.trim().replace(/^["„“”']+|["„“”']+$/g, '').trim() : '';
+    el.textContent = text || obsah.info;
+    el.classList.toggle('info', !obsah.text);
+    el.classList.toggle('dlouha', Boolean(obsah.text) && (obsah.text.length > 110 || obsah.text.includes('\n')));
   };
 
   const ukazChybu = (text) => {
@@ -422,10 +519,17 @@ function pripravModal(config) {
   });
 
   return {
-    ukazNapovedu(okenko) {
-      document.getElementById('modal-napoveda').textContent = `„${okenko.napoveda}“`;
+    ukazNapovedu(n, obsah) {
+      aktualniDen = n;
+      vyplnNapovedu(obsah);
       ukazSekci('napoveda');
-      otevri(okenko.den, `Svítí každý večer od ${datumText(okenko.den)}`);
+      otevri(n, '');
+    },
+    aktualizujNapovedu(n, obsah) {
+      if (modal.open && aktualniDen === n) vyplnNapovedu(obsah);
+    },
+    priZavreni(fn) {
+      modal.addEventListener('close', fn);
     },
     ukazFormular(n) {
       aktualniDen = n;
@@ -446,8 +550,9 @@ function pripravModal(config) {
 async function start() {
   let config;
   let predemStavy = null;
+  let predemNapovedy = null;
   try {
-    ({ config, stavy: predemStavy } = await window.predNacteni);
+    ({ config, stavy: predemStavy, napovedy: predemNapovedy } = await window.predNacteni);
   } catch (chyba) {
     document.getElementById('stav').textContent = 'Okénka se nepodařilo načíst. Zkuste stránku obnovit.';
     console.error(chyba);
@@ -461,7 +566,7 @@ async function start() {
 
   const modal = pripravModal(config);
   if (rezim === 'prihlasovani') spustPrihlasovani(config, modal, predemStavy);
-  else spustNapovedy(config, modal);
+  else spustNapovedy(config, modal, predemNapovedy);
 }
 
 start();

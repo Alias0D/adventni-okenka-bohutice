@@ -290,6 +290,8 @@ h1 {
 
 /* Modal */
 dialog {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
   width: min(520px, calc(100% - 32px));
   max-width: none;
   max-height: calc(100% - 32px);
@@ -376,6 +378,11 @@ dialog::backdrop {
   color: #fff;
 }
 
+/* Nápověda: zachovat zalomení řádků u básniček, delší text menším písmem */
+#modal-napoveda { white-space: pre-line; }
+#modal-napoveda.dlouha { font-size: 21px; line-height: 1.5; }
+#modal-napoveda.info { font-family: inherit; font-size: 17px; line-height: 1.6; color: var(--text-tlumeny); }
+
 /* Animace otevírání – spouští se přidáním třídy .otevira na <dialog> */
 @keyframes pozadi { from { opacity: 0; } to { opacity: 1; } }
 @keyframes karta { from { opacity: 0; transform: translateY(24px) scale(.94); } to { opacity: 1; transform: none; } }
@@ -405,6 +412,7 @@ dialog.otevira .m-text { animation: text .5s ease 1.25s both; }
   .kalendar-hlavicka h2 { font-size: 36px; }
   .m-karta { padding: 44px 20px 28px; }
   .m-text h2 { font-size: 24px; }
+  #modal-napoveda.dlouha { font-size: 18px; }
 }
 
 /* Přepínání obsahu podle režimu (body[data-rezim]) */

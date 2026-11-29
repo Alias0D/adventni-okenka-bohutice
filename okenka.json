@@ -6,31 +6,5 @@
   "kontaktEmail": "drevo.a@seznam.cz",
   "napovedaDniPredem": 4,
   "rok": 2026,
-  "hodinaOdemceni": 17,
-  "okenka": [
-    { "den": 1, "napoveda": "Nápověda bude doplněna." },
-    { "den": 2, "napoveda": "Nápověda bude doplněna." },
-    { "den": 3, "napoveda": "Nápověda bude doplněna." },
-    { "den": 4, "napoveda": "Nápověda bude doplněna." },
-    { "den": 5, "napoveda": "Nápověda bude doplněna." },
-    { "den": 6, "napoveda": "Nápověda bude doplněna." },
-    { "den": 7, "napoveda": "Nápověda bude doplněna." },
-    { "den": 8, "napoveda": "Nápověda bude doplněna." },
-    { "den": 9, "napoveda": "Nápověda bude doplněna." },
-    { "den": 10, "napoveda": "Nápověda bude doplněna." },
-    { "den": 11, "napoveda": "Nápověda bude doplněna." },
-    { "den": 12, "napoveda": "Nápověda bude doplněna." },
-    { "den": 13, "napoveda": "Nápověda bude doplněna." },
-    { "den": 14, "napoveda": "Nápověda bude doplněna." },
-    { "den": 15, "napoveda": "Nápověda bude doplněna." },
-    { "den": 16, "napoveda": "Nápověda bude doplněna." },
-    { "den": 17, "napoveda": "Nápověda bude doplněna." },
-    { "den": 18, "napoveda": "Nápověda bude doplněna." },
-    { "den": 19, "napoveda": "Nápověda bude doplněna." },
-    { "den": 20, "napoveda": "Nápověda bude doplněna." },
-    { "den": 21, "napoveda": "Nápověda bude doplněna." },
-    { "den": 22, "napoveda": "Nápověda bude doplněna." },
-    { "den": 23, "napoveda": "Nápověda bude doplněna." },
-    { "den": 24, "napoveda": "Nápověda bude doplněna." }
-  ]
+  "hodinaOdemceni": 17
 }

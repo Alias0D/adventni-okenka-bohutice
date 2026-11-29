@@ -20,7 +20,6 @@ Princip svícení: okno se ve svůj den v 17:00 poprvé rozsvítí a pak svítí
 | `kontaktEmail` | kam posílat nápovědy dodatečně |
 | `napovedaDniPredem` | kolik dní předem musí nápověda dorazit |
 | `rok`, `hodinaOdemceni` | rok konání; hodina (pražský čas), kdy se okno poprvé rozsvítí a na webu odemkne nápověda |
-| `okenka[].napoveda` | nápovědy pro režim nápověd – sem je zkopírujte z tabulky |
 
 ## Google Tabulka a Apps Script (jednorázově)
 
@@ -52,9 +51,17 @@ Upozornění na nové rezervace: v tabulce **Nástroje → Pravidla oznámení �
 
 ## Přepnutí do režimu nápověd
 
-1. Zkopírujte nápovědy z tabulky do `okenka[].napoveda` v `okenka.json`.
-2. Nastavte `"rezim": "napovedy"` a pushněte.
-3. Nápovědy, které dorazí později, doplňte stejně (úprava `okenka.json` + push).
+1. Nastavte `"rezim": "napovedy"` a pushněte.
+2. Nápovědy se čtou **přímo z tabulky** (sloupec E „Nápověda“) přes `GET <apiUrl>?napovedy=1`.
+   Pozdě dodanou nápovědu stačí dopsat do tabulky, na webu se projeví při dalším načtení.
+3. Apps Script vrací **jen nápovědy už odemčených dnů** podle pražského času na serveru Googlu
+   (konstanty `ROK` a `HODINA_ODEMCENI` v `Code.gs` musí sedět s `okenka.json`). Parametry z URL ani
+   hodiny návštěvníka na to nemají vliv, takže nápovědy nejde vyčíst dopředu.
+4. V `Code.gs` nastavte `PRIHLASOVANI_OTEVRENO = false` – skript pak odmítne nové rezervace.
+5. **Náhled organizátora:** v Apps Scriptu Nastavení projektu → Vlastnosti skriptu → přidat `NAHLED_KLIC`
+   (náhodný řetězec, aspoň 16 znaků). Pak `https://okenka-bohutice.site/?nahled=KLÍČ` ukáže všechna okénka
+   se skutečnými nápovědami. Smazáním vlastnosti se náhled okamžitě vypne. Klíč nikam necommitujte.
+6. Po každé změně `Code.gs`: Nasadit → Spravovat nasazení → ✏️ → Verze: Nová verze → Nasadit (URL zůstává).
 
 ## Nasazení změn
 
@@ -70,7 +77,7 @@ python3 -m http.server 8000
 - Bez `apiUrl` běží simulace rezervací v `localStorage` (červený pruh dole). Reset: v konzoli `localStorage.removeItem('okenka-simulace')`.
 - Web si pamatuje poslední stav obsazenosti (`localStorage` klíč `okenka-stavy`) a při další návštěvě ho ukáže hned, než dorazí čerstvá data z tabulky. Skeleton načítání uvidíte po `localStorage.removeItem('okenka-stavy')`.
 - `?rezim=napovedy` – vyzkoušet druhý režim bez úpravy configu
-- `?rezim=napovedy&den=8` – 8. prosince po 17:00; `&hodina=10` – dopoledne; `?den=25` – po adventu
+- `?rezim=napovedy&den=8` – 8. prosince po 17:00 s testovacími nápovědami (tabulka se nevolá); `&hodina=10` – dopoledne; `?den=25` – po adventu
 
 ## Struktura
 
@@ -78,7 +85,7 @@ python3 -m http.server 8000
 index.html          stránka (obsah obou režimů)
 style.css           vzhled
 app.js              logika režimů, rezervace, modal s animací
-okenka.json         nastavení a nápovědy
+okenka.json         nastavení
 apps-script/Code.gs backend pro rezervace (vkládá se do Google Apps Scriptu)
 assets/             znak obce, logo SDH
 ```
