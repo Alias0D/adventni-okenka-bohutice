@@ -287,6 +287,11 @@ h1 {
 .poradatele-loga img { height: 56px; object-fit: contain; }
 .poradatele-loga span { font-size: 14px; line-height: 1.5; color: var(--text-tlumeny); }
 .copyright { font-size: 13px; color: var(--text-slaby); }
+.paticka-prava { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.odkaz-fb { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; text-decoration: none; }
+.btn-fb { gap: 10px; }
+.ikona-fb { flex: none; }
+@media (max-width: 600px) { .paticka-prava { align-items: flex-start; } }
 
 /* Modal */
 dialog {

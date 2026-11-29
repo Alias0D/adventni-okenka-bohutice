@@ -6,5 +6,6 @@
   "kontaktEmail": "drevo.a@seznam.cz",
   "napovedaDniPredem": 4,
   "rok": 2026,
-  "hodinaOdemceni": 17
+  "odemceniNapovedy": "16:30",
+  "hodinaRozsviceni": 17
 }

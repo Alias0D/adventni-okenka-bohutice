@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=202611292000">
+  <link rel="stylesheet" href="style.css?v=202611292230">
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <script>
@@ -85,13 +85,14 @@
     <div class="hero-obsah obsah">
       <p class="nadtitulek jen-prihlasovani jen-spusteno">Přihlašování otevřeno do <span data-pole="prihlasovaniDo"></span></p>
       <p class="nadtitulek jen-prihlasovani jen-pred-spustenim">Přihlašování spustíme <span id="termin-spusteni">brzy</span></p>
-      <p class="nadtitulek jen-napovedy">1.–24. prosince · každý den v 17:00 nové okno</p>
+      <p class="nadtitulek jen-napovedy">1.–24. prosince · nápověda v 16:30 · okno svítí od 17:00</p>
       <h1>Adventní okénka<br>v Bohuticích</h1>
       <p class="perex jen-prihlasovani">Hledáme 24 sousedů, kteří v adventu nazdobí své okno. Každé okénko v kalendáři je jeden prosincový den – vyberte si některé z volných a zamluvte si ho. Stačí e-mail.</p>
-      <p class="perex jen-napovedy">Každý den v 17:00 se v Bohuticích rozsvítí jedno nové nazdobené okno a svítí pak každý večer až do Vánoc. Tady najdeš nápovědu, kde ho hledat. Vezmi rodinu, termosku a vyraz na večerní procházku.</p>
+      <p class="perex jen-napovedy">Každý den v 17:00 se v Bohuticích rozsvítí jedno nové nazdobené okno a svítí pak každý večer až do Vánoc. Nápovědu, kde ho hledat, tu najdeš už od 16:30. Vezmi rodinu, termosku a vyraz na večerní procházku.</p>
       <div class="tlacitka">
         <a href="#okenka" class="btn btn-zlute jen-prihlasovani jen-spusteno">Vybrat volné okénko</a>
         <button type="button" class="btn btn-zlute jen-napovedy" id="otevrit-dnesni">Otevřít dnešní okénko</button>
+        <a href="https://www.facebook.com/profile.php?id=61596297014023" class="btn btn-obrys btn-fb" target="_blank" rel="noopener"><svg class="ikona-fb" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12z"/></svg>Sledujte nás na Facebooku</a>
       </div>
     </div>
 
@@ -133,7 +134,7 @@
       <div class="krok">
         <span class="krok-cislo">1</span>
         <h3>Otevři okénko</h3>
-        <p>Každý den v 17:00 se tu odemkne nové okénko s hádankou, kde hledat.</p>
+        <p>Každý den v 16:30 se tu odemkne nové okénko s hádankou, kde hledat. V 17:00 se okno rozsvítí.</p>
       </div>
       <div class="krok">
         <span class="krok-cislo">2</span>
@@ -180,7 +181,10 @@
           <img src="assets/znak-bohutice.png" alt="Znak obce Bohutice" width="46" height="56">
           <span>Pořádá SDH Bohutice<br>ve spolupráci s Unií rodičů Bohutice</span>
         </div>
-        <span class="copyright">© <span data-pole="rok"></span> Adventní okénka Bohutice · <span data-pole="kontaktEmail"></span></span>
+        <div class="paticka-prava">
+          <a class="odkaz-fb" href="https://www.facebook.com/profile.php?id=61596297014023" target="_blank" rel="noopener"><svg class="ikona-fb" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12z"/></svg>Adventní okénka Bohutice na Facebooku</a>
+          <span class="copyright">© <span data-pole="rok"></span> Adventní okénka Bohutice · <span data-pole="kontaktEmail"></span></span>
+        </div>
       </div>
     </div>
   </footer>
@@ -245,6 +249,6 @@
     </div>
   </dialog>
 
-  <script src="app.js?v=202611292000"></script>
+  <script src="app.js?v=202611292230"></script>
 </body>
 </html>

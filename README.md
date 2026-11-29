@@ -3,7 +3,7 @@
 Statický web pro adventní hru ve dvou režimech:
 
 1. **Přihlašování** (`"rezim": "prihlasovani"`) – sousedé si v kalendáři zamlouvají dny, kdy nazdobí okno. Rezervace se ukládají do Google Tabulky přes Apps Script.
-2. **Nápovědy** (`"rezim": "napovedy"`) – od 1. do 24. prosince se každý den v 17:00 odemkne okénko s nápovědou, kde hledat nazdobené okno.
+2. **Nápovědy** (`"rezim": "napovedy"`) – od 1. do 24. prosince se každý den v 16:30 odemkne okénko s nápovědou (okno se rozsvítí v 17:00), kde hledat nazdobené okno.
 
 Princip svícení: okno se ve svůj den v 17:00 poprvé rozsvítí a pak svítí **každý večer až do 24. prosince** – okna tedy postupně přibývají.
 
@@ -19,7 +19,9 @@ Princip svícení: okno se ve svůj den v 17:00 poprvé rozsvítí a pak svítí
 | `prihlasovaniDo` | text v úvodu („Přihlašování otevřeno do …“) |
 | `kontaktEmail` | kam posílat nápovědy dodatečně |
 | `napovedaDniPredem` | kolik dní předem musí nápověda dorazit |
-| `rok`, `hodinaOdemceni` | rok konání; hodina (pražský čas), kdy se okno poprvé rozsvítí a na webu odemkne nápověda |
+| `rok` | rok konání |
+| `odemceniNapovedy` | čas (pražský), kdy se na webu odemkne nápověda, např. `"16:30"` – musí sedět s `ODEMCENI` v `Code.gs` |
+| `hodinaRozsviceni` | hodina, kdy se okno poprvé rozsvítí (jen do textů) |
 
 ## Google Tabulka a Apps Script (jednorázově)
 
@@ -55,7 +57,7 @@ Upozornění na nové rezervace: v tabulce **Nástroje → Pravidla oznámení �
 2. Nápovědy se čtou **přímo z tabulky** (sloupec E „Nápověda“) přes `GET <apiUrl>?napovedy=1`.
    Pozdě dodanou nápovědu stačí dopsat do tabulky, na webu se projeví při dalším načtení.
 3. Apps Script vrací **jen nápovědy už odemčených dnů** podle pražského času na serveru Googlu
-   (konstanty `ROK` a `HODINA_ODEMCENI` v `Code.gs` musí sedět s `okenka.json`). Parametry z URL ani
+   (konstanty `ROK` a `ODEMCENI` v `Code.gs` musí sedět s `okenka.json`). Parametry z URL ani
    hodiny návštěvníka na to nemají vliv, takže nápovědy nejde vyčíst dopředu.
 4. V `Code.gs` nastavte `PRIHLASOVANI_OTEVRENO = false` – skript pak odmítne nové rezervace.
 5. **Náhled organizátora:** v Apps Scriptu Nastavení projektu → Vlastnosti skriptu → přidat `NAHLED_KLIC`
@@ -77,7 +79,7 @@ python3 -m http.server 8000
 - Bez `apiUrl` běží simulace rezervací v `localStorage` (červený pruh dole). Reset: v konzoli `localStorage.removeItem('okenka-simulace')`.
 - Web si pamatuje poslední stav obsazenosti (`localStorage` klíč `okenka-stavy`) a při další návštěvě ho ukáže hned, než dorazí čerstvá data z tabulky. Skeleton načítání uvidíte po `localStorage.removeItem('okenka-stavy')`.
 - `?rezim=napovedy` – vyzkoušet druhý režim bez úpravy configu
-- `?rezim=napovedy&den=8` – 8. prosince po 17:00 s testovacími nápovědami (tabulka se nevolá); `&hodina=10` – dopoledne; `?den=25` – po adventu
+- `?rezim=napovedy&den=8` – 8. prosince ve 18:00 s testovacími nápovědami (tabulka se nevolá); `&hodina=10` – dopoledne, `&hodina=16:20` – těsně před odemčením; `?den=25` – po adventu
 
 ## Struktura
 

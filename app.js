@@ -2,13 +2,14 @@
 //
 // Dva režimy podle `rezim` v okenka.json:
 //   „prihlasovani“ – okénka slouží k rezervaci dnů (stav drží Google Tabulka přes Apps Script)
-//   „napovedy“     – okénko N se odemkne N. prosince v `hodinaOdemceni` (pražského času).
+//   „napovedy“     – okénko N se odemkne N. prosince v `odemceniNapovedy` (pražského času, např. 16:30);
+//                    okno samotné se rozsvítí v `hodinaRozsviceni` (17:00).
 //                    Texty nápověd se čtou z tabulky přes Apps Script, který vrací jen už
 //                    odemčené dny podle času serveru – dopředu je tedy nelze vyčíst.
 //
 // Pro testování lze v URL přepsat:
 //   ?rezim=napovedy           režim bez úpravy okenka.json
-//   ?den=8&hodina=18          datum v režimu nápověd (nápovědy jsou pak jen testovací, tabulka se nevolá)
+//   ?den=8&hodina=18          datum v režimu nápověd (hodina může být i „16:20“) (nápovědy jsou pak jen testovací, tabulka se nevolá)
 //   ?nahled=KLÍČ              náhled organizátora: všechna okénka odemčená se skutečnými nápovědami
 //                             (klíč ověřuje Apps Script, viz NAHLED_KLIC v Code.gs)
 //   ?spusteno=ano|ne          přihlašování spuštěné / ještě ne (místo času `prihlasovaniOd`)
@@ -26,10 +27,11 @@ function prazskyCas() {
     month: 'numeric',
     day: 'numeric',
     hour: 'numeric',
+    minute: 'numeric',
     hourCycle: 'h23',
   }).formatToParts(new Date());
   const hodnota = (typ) => Number(casti.find((c) => c.type === typ).value);
-  return { rok: hodnota('year'), mesic: hodnota('month'), den: hodnota('day'), hodina: hodnota('hour') };
+  return { rok: hodnota('year'), mesic: hodnota('month'), den: hodnota('day'), hodina: hodnota('hour'), minuta: hodnota('minute') };
 }
 
 function aktualniStav(config) {
@@ -40,10 +42,13 @@ function aktualniStav(config) {
     cas.rok = config.rok;
     cas.mesic = 12;
     cas.den = Number(parametry.get('den'));
-    cas.hodina = parametry.has('hodina') ? Number(parametry.get('hodina')) : 18;
+    const [h, m] = (parametry.get('hodina') || '18').split(':').map(Number);
+    cas.hodina = h;
+    cas.minuta = m || 0;
   }
 
-  const poOdemceni = cas.hodina >= config.hodinaOdemceni;
+  const [hOdemceni, mOdemceni] = config.odemceniNapovedy.split(':').map(Number);
+  const poOdemceni = cas.hodina * 60 + cas.minuta >= hOdemceni * 60 + mOdemceni;
 
   // Před adventem: vše zamčené. Po 24. 12. (nebo v dalším roce): vše otevřené.
   if (cas.rok < config.rok || (cas.rok === config.rok && cas.mesic < 12)) {
@@ -56,16 +61,18 @@ function aktualniStav(config) {
     otevrenoDo: poOdemceni ? cas.den : cas.den - 1,
     dnes: cas.den,
     poOdemceni,
+    poRozsviceni: cas.hodina >= config.hodinaRozsviceni,
     faze: 'probiha',
   };
 }
 
 function textStavu(stav, config) {
   if (stav.faze === 'nahled') return 'Náhled organizátora – všechna okénka jsou odemčená. Odkaz s klíčem nikomu neposílejte.';
-  if (stav.faze === 'pred') return `Začínáme 1. prosince v ${config.hodinaOdemceni}:00. Už se těšíme!`;
+  if (stav.faze === 'pred') return `Začínáme 1. prosince – první nápověda v ${config.odemceniNapovedy}, okno se rozsvítí v ${config.hodinaRozsviceni}:00. Už se těšíme!`;
   if (stav.faze === 'po') return 'Letošní advent skončil – děkujeme všem, kdo zdobili i hledali!';
-  if (stav.poOdemceni) return `Dnes je ${datumText(stav.dnes)} · klikni na rozsvícené okno a otevři ho`;
-  return `Dnes je ${datumText(stav.dnes)} · dnešní okénko se odemkne v ${config.hodinaOdemceni}:00`;
+  if (stav.poRozsviceni) return `Dnes je ${datumText(stav.dnes)} · klikni na rozsvícené okno a otevři ho`;
+  if (stav.poOdemceni) return `Dnes je ${datumText(stav.dnes)} · klikni na dnešní okénko a přečti si nápovědu – okno se rozsvítí v ${config.hodinaRozsviceni}:00`;
+  return `Dnes je ${datumText(stav.dnes)} · nápověda k dnešnímu okénku se odemkne v ${config.odemceniNapovedy}`;
 }
 
 function vytvorOkno(n) {
@@ -102,10 +109,10 @@ function vykresliNapovedy(config, stav, otevriNapovedu) {
       if (jeDnes) tlacitko.insertAdjacentHTML('beforeend', '<span class="okno-stitek">Dnes</span>');
     } else {
       tlacitko.disabled = true;
-      tlacitko.setAttribute('aria-label', `Okénko ${n}, otevře se ${datumText(n)} v ${config.hodinaOdemceni}:00`);
+      tlacitko.setAttribute('aria-label', `Okénko ${n}, otevře se ${datumText(n)} v ${config.odemceniNapovedy}`);
       if (jeDnes) {
         tlacitko.classList.add('dnes-ceka');
-        tlacitko.insertAdjacentHTML('beforeend', `<span class="okno-stitek">Od ${config.hodinaOdemceni}:00</span>`);
+        tlacitko.insertAdjacentHTML('beforeend', `<span class="okno-stitek">Od ${config.odemceniNapovedy}</span>`);
       }
     }
 
@@ -149,7 +156,7 @@ function spustNapovedy(config, modal, predem) {
     if (data && n <= data.otevrenoDo && !nacita) return { info: 'Nápověda bude doplněna – zkuste to prosím později.' };
     if (nacita) return { info: 'Načítám nápovědu…' };
     if (chyba) return { info: 'Nápovědu se nepodařilo načíst. Zkontrolujte připojení a zkuste stránku obnovit.' };
-    return { info: `Okénko se odemyká v ${config.hodinaOdemceni}:00 – zkuste to prosím za chvíli.` };
+    return { info: `Okénko se odemyká v ${config.odemceniNapovedy} – zkuste to prosím za chvíli.` };
   };
 
   const otevriNapovedu = (n) => {
@@ -200,7 +207,7 @@ function spustNapovedy(config, modal, predem) {
   let stav = obnov();
   if (stav.otevrenoDo > 0 || test) nacti(true);
 
-  // Když stránka zůstane otevřená přes 17:00, okénko se odemkne samo a nápovědy se načtou znovu
+  // Když stránka zůstane otevřená přes čas odemčení, okénko se odemkne samo a nápovědy se načtou znovu
   setInterval(() => {
     const novy = aktualniStav(config);
     if (novy.otevrenoDo !== stav.otevrenoDo || novy.dnes !== stav.dnes) {
@@ -500,7 +507,7 @@ function pripravModal(config) {
     odeslatEl.textContent = 'Zamluvit okénko';
 
     if (vysledek.ok) {
-      const zamluveno = `Okénko č. ${aktualniDen} (${denVTydnu(config, aktualniDen, 'long')} ${datumText(aktualniDen)}) je zamluvené na ${data.email}. Okno poprvé rozsviťte v ${config.hodinaOdemceni}:00 a pak ho nechte svítit každý večer až do 24. prosince.`;
+      const zamluveno = `Okénko č. ${aktualniDen} (${denVTydnu(config, aktualniDen, 'long')} ${datumText(aktualniDen)}) je zamluvené na ${data.email}. Okno poprvé rozsviťte v ${config.hodinaRozsviceni}:00 a pak ho nechte svítit každý večer až do 24. prosince.`;
       document.getElementById('hotovo-text').textContent = data.napoveda
         ? `${zamluveno} Nápovědu máme. Děkujeme a těšíme se na vaše okno!`
         : `${zamluveno} Nezapomeňte poslat nápovědu nejpozději ${terminNapovedy(config, aktualniDen)} na ${config.kontaktEmail}.`;
@@ -537,7 +544,7 @@ function pripravModal(config) {
       odeslatEl.disabled = false;
       document.getElementById('termin-napovedy').textContent = terminNapovedy(config, n);
       ukazSekci('formular');
-      otevri(n, `${denVTydnu(config, n, 'long')} ${datumText(n)} · poprvé rozsvítit v ${config.hodinaOdemceni}:00`);
+      otevri(n, `${denVTydnu(config, n, 'long')} ${datumText(n)} · poprvé rozsvítit v ${config.hodinaRozsviceni}:00`);
     },
     priOdeslani(fn) {
       odeslat = fn;
