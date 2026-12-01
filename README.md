@@ -91,3 +91,7 @@ okenka.json         nastavení
 apps-script/Code.gs backend pro rezervace (vkládá se do Google Apps Scriptu)
 assets/             znak obce, logo SDH
 ```
+
+## Statistiky návštěv
+
+GoatCounter (bez cookies, nic viditelného na webu): https://okenka-bohutice.goatcounter.com – zapisuje se jen cesta bez parametrů, `?nahled=…` se nepočítá. Návštěvy z `localhost` GoatCounter ignoruje.

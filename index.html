@@ -250,5 +250,13 @@
   </dialog>
 
   <script src="app.js?v=202611292230"></script>
+  <script>
+    // Statistika návštěv (GoatCounter, bez cookies). Zapisuje se jen cesta bez parametrů,
+    // aby se do statistik nedostal např. náhledový klíč; náhled organizátora se nepočítá.
+    window.goatcounter = new URLSearchParams(location.search).has('nahled')
+      ? { no_onload: true }
+      : { path: () => location.pathname || '/' };
+  </script>
+  <script data-goatcounter="https://okenka-bohutice.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
