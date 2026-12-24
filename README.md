@@ -3,7 +3,7 @@
 Statický web pro adventní hru ve dvou režimech:
 
 1. **Přihlašování** (`"rezim": "prihlasovani"`) – sousedé si v kalendáři zamlouvají dny, kdy nazdobí okno. Rezervace se ukládají do Google Tabulky přes Apps Script.
-2. **Nápovědy** (`"rezim": "napovedy"`) – od 1. do 24. prosince se každý den v 16:30 odemkne okénko s nápovědou (okno se rozsvítí v 17:00), kde hledat nazdobené okno.
+2. **Nápovědy** (`"rezim": "napovedy"`) – od 1. do 24. prosince se každý den v 12:30 odemkne okénko s nápovědou (okno se rozsvítí v 13:00), kde hledat nazdobené okno.
 
 Princip svícení: okno se ve svůj den v 17:00 poprvé rozsvítí a pak svítí **každý večer až do 24. prosince** – okna tedy postupně přibývají.
 
@@ -20,7 +20,7 @@ Princip svícení: okno se ve svůj den v 17:00 poprvé rozsvítí a pak svítí
 | `kontaktEmail` | kam posílat nápovědy dodatečně |
 | `napovedaDniPredem` | kolik dní předem musí nápověda dorazit |
 | `rok` | rok konání |
-| `odemceniNapovedy` | čas (pražský), kdy se na webu odemkne nápověda, např. `"16:30"` – musí sedět s `ODEMCENI` v `Code.gs` |
+| `odemceniNapovedy` | čas (pražský), kdy se na webu odemkne nápověda, např. `"12:30"` – musí sedět s `ODEMCENI` v `Code.gs` |
 | `hodinaRozsviceni` | hodina, kdy se okno poprvé rozsvítí (jen do textů) |
 
 ## Google Tabulka a Apps Script (jednorázově)

@@ -2,8 +2,8 @@
 //
 // Dva režimy podle `rezim` v okenka.json:
 //   „prihlasovani“ – okénka slouží k rezervaci dnů (stav drží Google Tabulka přes Apps Script)
-//   „napovedy“     – okénko N se odemkne N. prosince v `odemceniNapovedy` (pražského času, např. 16:30);
-//                    okno samotné se rozsvítí v `hodinaRozsviceni` (17:00).
+//   „napovedy“     – okénko N se odemkne N. prosince v `odemceniNapovedy` (pražského času, např. 12:30);
+//                    okno samotné se rozsvítí v `hodinaRozsviceni` (13:00).
 //                    Texty nápověd se čtou z tabulky přes Apps Script, který vrací jen už
 //                    odemčené dny podle času serveru – dopředu je tedy nelze vyčíst.
 //

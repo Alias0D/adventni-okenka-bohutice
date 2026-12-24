@@ -17,7 +17,7 @@
 
 const LIST = 'Rezervace';
 const ROK = 2026;                       // rok konání (musí sedět s okenka.json)
-const ODEMCENI = '16:30';               // kdy (pražského času) se nápověda odemyká – musí sedět s okenka.json
+const ODEMCENI = '12:30';               // kdy (pražského času) se nápověda odemyká – musí sedět s okenka.json
 const PRIHLASOVANI_OTEVRENO = false;    // po skončení přihlašování false = nové rezervace se nepřijímají
 const HLAVICKA = ['Den', 'E-mail', 'Telefon', 'Číslo popisné', 'Nápověda', 'Rezervováno'];
 const UZAMCENO = 'UZAMČENO';
